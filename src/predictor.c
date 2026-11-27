@@ -36,6 +36,7 @@ int verbose;
 
 static uint32_t global_history;
 static uint32_t history_mask;
+
 static uint8_t *gshare_counters;
 static uint32_t gshare_index(uint32_t pc)
 {
@@ -51,26 +52,42 @@ static uint8_t update_counter(uint8_t counter, uint8_t outcome)
     return counter;
 }
 
+static uint8_t *global_prediction; 
+static uint8_t *chooser;
+static uint32_t *local_history;
+static uint8_t *local_prediction;
+
 // --- init functions ---
 
 void init_gshare()
 {
     uint32_t counter_count = UINT32_C(1) << ghistoryBits;
-
-    history_mask = counter_count - 1;
-
-    global_history = 0;
-
     free(gshare_counters);
-
     gshare_counters = malloc(counter_count);
-
     memset(gshare_counters, WN, counter_count);
 }
 
 void init_tournament()
 {
+    uint32_t global_prediction_count = UINT32_C(1) << ghistoryBits;
+    free(global_prediction);
+    global_prediction = malloc(global_prediction_count);
+    memset(global_prediction, WN, global_prediction_count);
 
+    uint32_t chooser_count = UINT32_C(1) << ghistoryBits;
+    free(chooser);
+    chooser = malloc(chooser_count);
+    memset(chooser, WT, chooser_count);
+
+    uint32_t local_history_count = UINT32_C(1) << pcIndexBits;
+    free(local_history);
+    local_history = malloc(local_history_count * sizeof(uint32_t));
+    memset(local_history, 0, local_history_count * sizeof(uint32_t));
+
+    uint32_t local_prediction_count = UINT32_C(1) << lhistoryBits;
+    free(local_prediction);
+    local_prediction = malloc(local_prediction_count);
+    memset(local_prediction, WN, local_prediction_count);
 }
 
 void init_custom()
@@ -80,6 +97,9 @@ void init_custom()
 
 void init_predictor()
 {
+    history_mask = (UINT32_C(1) << ghistoryBits) - 1;
+    global_history = 0;
+    
     switch (bpType) 
     {
         case STATIC:

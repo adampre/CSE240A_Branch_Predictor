@@ -6,14 +6,15 @@
 //  described in the README                               //
 //========================================================//
 #include <stdio.h>
+#include <string.h>
 #include "predictor.h"
 
 //
 // TODO:Student Information
 //
-const char *studentName = "NAME";
-const char *studentID   = "PID";
-const char *email       = "EMAIL";
+const char *studentName = "Adam Pressler";
+const char *studentID   = "200179350";
+const char *email       = "apressler@ucsd.edu";
 
 //------------------------------------//
 //      Predictor Configuration       //
@@ -33,59 +34,153 @@ int verbose;
 //      Predictor Data Structures     //
 //------------------------------------//
 
-//
-//TODO: Add your own Branch Predictor data structures here
-//
-
-
-//------------------------------------//
-//        Predictor Functions         //
-//------------------------------------//
-
-// Initialize the predictor
-//
-void
-init_predictor()
+static uint32_t global_history;
+static uint32_t history_mask;
+static uint8_t *gshare_counters;
+static uint32_t gshare_index(uint32_t pc)
 {
-  //
-  //TODO: Initialize Branch Predictor Data Structures
-  //
+    // Mix the branch address with recent outcomes, then keep the low bits.
+    return (pc ^ global_history) & history_mask;
+}
+static uint8_t update_counter(uint8_t counter, uint8_t outcome)
+{
+    if (outcome == TAKEN && counter < ST)
+        return counter + 1;
+    if (outcome == NOTTAKEN && counter > SN)
+        return counter - 1;
+    return counter;
 }
 
-// Make a prediction for conditional branch instruction at PC 'pc'
-// Returning TAKEN indicates a prediction of taken; returning NOTTAKEN
-// indicates a prediction of not taken
-//
-uint8_t
-make_prediction(uint32_t pc)
+// --- init functions ---
+
+void init_gshare()
 {
-  //
-  //TODO: Implement prediction scheme
-  //
+    uint32_t counter_count = UINT32_C(1) << ghistoryBits;
 
-  // Make a prediction based on the bpType
-  switch (bpType) {
-    case STATIC:
-      return TAKEN;
-    case GSHARE:
-    case TOURNAMENT:
-    case CUSTOM:
-    default:
-      break;
-  }
+    history_mask = counter_count - 1;
 
-  // If there is not a compatable bpType then return NOTTAKEN
-  return NOTTAKEN;
+    global_history = 0;
+
+    free(gshare_counters);
+
+    gshare_counters = malloc(counter_count);
+
+    memset(gshare_counters, WN, counter_count);
 }
 
-// Train the predictor the last executed branch at PC 'pc' and with
-// outcome 'outcome' (true indicates that the branch was taken, false
-// indicates that the branch was not taken)
-//
-void
-train_predictor(uint32_t pc, uint8_t outcome)
+void init_tournament()
 {
-  //
-  //TODO: Implement Predictor training
-  //
+
+}
+
+void init_custom()
+{
+
+}
+
+void init_predictor()
+{
+    switch (bpType) 
+    {
+        case STATIC:
+            break;
+
+        case GSHARE:
+            init_gshare();
+            break;
+
+        case TOURNAMENT:
+            init_tournament();
+            break;
+
+        case CUSTOM:
+            init_custom();
+            break;
+
+        default:
+            break;
+    }
+}
+
+// --- prediction functions ---
+
+uint8_t make_gshare_prediction(uint32_t pc)
+{
+    return gshare_counters[gshare_index(pc)] >= WT ? TAKEN : NOTTAKEN;
+}
+
+uint8_t make_tournament_prediction(uint32_t pc)
+{
+    //TODO: Implement tournament prediction
+    return NOTTAKEN;
+}
+
+uint8_t make_custom_prediction(uint32_t pc)
+{
+    //TODO: Implement custom prediction
+    return NOTTAKEN;
+}
+
+uint8_t make_prediction(uint32_t pc)
+{
+    switch (bpType) {
+        case STATIC:
+            return TAKEN;
+        case GSHARE:
+            return make_gshare_prediction(pc);
+        case TOURNAMENT:
+            return make_tournament_prediction(pc);
+        case CUSTOM:
+            return make_custom_prediction(pc);
+        default:
+            break;
+    }
+
+    // If there is not a compatable bpType then return NOTTAKEN
+    return NOTTAKEN;
+}
+
+// --- train functions ---
+
+void train_gshare(uint32_t pc, uint8_t outcome) 
+{
+    uint32_t index = gshare_index(pc);
+
+    gshare_counters[index] = update_counter(gshare_counters[index], outcome);
+
+    global_history = ((global_history << 1) | outcome) & history_mask;
+}
+
+void train_tournament(uint32_t pc, uint8_t outcome)
+{
+    //TODO: Implement tournament training
+}
+
+void train_custom(uint32_t pc, uint8_t outcome)
+{
+    //TODO: Implement custom training
+}
+
+void train_predictor(uint32_t pc, uint8_t outcome)
+{
+    switch (bpType) 
+    {
+        case STATIC:
+            break;
+
+        case GSHARE:
+            train_gshare(pc, outcome);
+            break;
+
+        case TOURNAMENT:
+            train_tournament(pc, outcome);
+            break;
+
+        case CUSTOM:
+            train_custom(pc, outcome);
+            break;
+
+        default:
+            break;
+    }
 }

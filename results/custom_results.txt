@@ -1,0 +1,31 @@
+Predictor: --custom
+
+Trace: fp_1.bz2
+Branches:           1546797
+Incorrect:            12632
+Misprediction Rate:   0.817
+
+Trace: fp_2.bz2
+Branches:           2422049
+Incorrect:            32267
+Misprediction Rate:   1.332
+
+Trace: int_1.bz2
+Branches:           3771697
+Incorrect:           411063
+Misprediction Rate:  10.899
+
+Trace: int_2.bz2
+Branches:           3755315
+Incorrect:            12875
+Misprediction Rate:   0.343
+
+Trace: mm_1.bz2
+Branches:           3014850
+Incorrect:            52312
+Misprediction Rate:   1.735
+
+Trace: mm_2.bz2
+Branches:           2563897
+Incorrect:           204089
+Misprediction Rate:   7.960
